@@ -75,4 +75,4 @@ Open the notebook, go to D1.C and run the test cell. It should say `8 passed`.
 
 ## Evidence
 
-- Green Actions run for Day 1: (add link here)
+- Green Actions run for Day 1 (commit 08fd6ff, 8 tests passed): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49149864780
