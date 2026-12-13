@@ -1,0 +1,65 @@
+DAY 1|Build a reliable model API|D1 · Contract → service → tests
+From model to service|A notebook can predict once. Other systems need a stable contract.|Today: turn a synthetic ticket classifier into a service you can test and hand over.|d1a
+The ticket backlog|Inputs: hours open, follow-up count, and a service interruption flag.|The model suggests normal or high. It does not act on real tickets.|d1a
+The same project, three times better|Day 1: a tested API. Day 2: a working container. Day 3: a reviewed release.|Use one Drive notebook and one GitHub workshop branch.|start
+REST names the interaction|POST /v1/predict sends structured input and returns a prediction.|GET /health and GET /ready answer read-only operational questions.|d1a
+Live is not ready|/health asks: is the app alive? /ready asks: can it predict?|A missing model can produce 200 from health and 503 from ready.|d1a
+Validate before scoring|hours_open: 0–720. followups: integer 0–30. service_interrupted: Boolean.|Reject missing, mistyped, out-of-range, and extra fields with 422.|d1a
+A predictable response|Return priority, score, and model_version. Keep field names stable.|A model score is not a promise of real-world confidence.|d1a
+Read the status first|200: request succeeded. 422: request invalid. 503: model unavailable.|Never return a made-up priority when the model is missing.|d1a
+See the contract in action|Send a normal ticket, then send a string instead of a follow-up count.|Compare the two responses with FastAPI's generated OpenAPI schema.|d1c
+Keep HTTP outside the rule|HTTP validation → prediction use case → model adapter.|The prediction rule can be tested without starting the API.|d1b
+Think: where does the rule belong?|A score ≥ 0.5 gives high priority. Which layer owns that choice?|A. HTTP route   B. Prediction use case   C. Dockerfile|d1b
+Answer: B, the prediction use case|The API translates HTTP. The model adapter calculates a score.|Keep the threshold in the use case so a unit test can check the boundary.|d1b
+Settings are not business logic|MODEL_PATH selects the model; the version comes from the model file.|Load at startup. Stay alive but report not ready if loading fails.|d1b
+Unit test one decision|Use a small double returning 0.499 and 0.5.|Expect normal and high. No FastAPI or model file needed.|d1c
+Integration tests exercise the boundary|Use TestClient as a context manager so startup runs.|Check response fields and a 422, not just whether a function returns.|d1c
+Lab D1.A: map the request|Find the request schema and identify the three required fields.|Predict the response to an input you deliberately mistype.|d1a
+Lab D1.B: trace the prediction|Follow one request from HTTP to the model and back.|Run the alternate model-path demonstration without changing the route.|d1b
+Lab D1.C: add a contract case|Explain why the count must be whole, then prove a fractional follow-up returns 422.|Run the cells. Confirm existing tests and your new test are green.|d1c
+Checkpoint: save the first working slice|Keep STAGE = 1. Save the one notebook to notebooks/Awlawiya.ipynb on your workshop branch.|Verify the commit and CI in GitHub. Start the project README.|d1c
+Carry it forward|Keep the same model, contract, tests, branch, and notebook.|Next: run the service as an image without changing its contract.|d2a
+
+DAY 2|Package and check the service|D2 · Image → Compose → behavior
+Run the same service somewhere else|If the API only works in your runtime, another team cannot depend on it.|Today: preserve the Day 1 contract inside a real Docker container.|d2a
+Find the environment differences|Python, installed libraries, filesystem paths, and environment variables can differ.|Pin the tested dependencies and make settings explicit.|d2a
+Dockerfile, image, container|Dockerfile describes the build. The image is the packaged result.|A container is a running instance of that image.|d2a
+Read the Dockerfile from top to bottom|Start with Python, install requirements, copy app/model/smoke files, set the runtime command.|Run the service as a non-root user.|d2a
+Control the build context|Copy only the required runtime files; ignore caches and local settings.|Do not put secrets or the Colab notebook in the image.|d2a
+Set options at runtime|MODEL_PATH selects the model inside the container.|.env.example documents sample values. It is not a secret store.|d2a
+Separate host and container ports|The container listens on 8000. Compose maps a host port to it.|The example binds to localhost rather than exposing the service publicly.|d2a
+Read the build and runtime evidence|Build logs show a created image. Container logs show the server started.|Neither one proves that the model is ready.|d2b
+Compose coordinates two services|api runs the service. smoke checks it over the Compose network.|The smoke command uses the service name, http://api:8000.|d2b
+Wait for readiness, not startup|A healthcheck queries /ready. service_healthy gates the dependent task.|Actions also explicitly waits for the api before running the one-off smoke.|d2b
+Think: can we send a prediction now?|The app returns 200 from /health. The model file is missing.|What should /ready and a valid prediction return?|d2c
+Answer: no, both return 503|The process is healthy enough to respond, but it is not ready to score.|This distinction prevents false success at deployment.|d2c
+Three layers, three questions|Unit: does the threshold rule work? Integration: does HTTP honor the contract?|Behavior: does the real model consistently classify fixed examples?|d2c
+A behavior test is not model evaluation|Compare known normal and high cases and repeat the same input.|These fixed cases catch regressions; they do not measure unseen accuracy.|d2c
+Diagnose the symptom first|Build failure: inspect install/copy output. Not ready: inspect model path and logs.|Wrong response: inspect API tests and smoke output.|d2b
+Lab D2.A: inspect the package|Identify the non-root user and add an OCI title label to the Dockerfile.|Run the file cells in the same notebook.|d2a
+Lab D2.B: trace the readiness gate|Follow the request from the smoke container to the API.|Set the host default to 8081 and leave internal port 8000. Update .env.example to document the same value.|d2b
+Lab D2.C: test behavior, then run Compose|Check normal, high, repeatability, and degraded readiness.|Set STAGE = 2. Commit, open Actions, and read both test and real HTTP results.|d2c
+Checkpoint: prove the container works|Baseline: 12 tests before your extensions. Smoke prints normal, high, and invalid request=422.|Keep the green port, image title and HTTP logs. Start your architecture diagram.|d2c
+Carry it forward|The same project and Compose proof become release gates.|Next: fail a controlled regression, repair it, and publish a checked image.|d3a
+
+DAY 3|Review and ship a release|D3 · Review → CI → verified staging
+Working code is not yet a release|We need to know what changed, which checks ran, and what image was tested.|Today: collect a traceable evidence chain instead of a screenshot alone.|d3a
+Trace one change end to end|Workshop branch → PR → review and CI → merge → version tag → verified image.|Keep the same notebook as the source of the generated service.|d3a
+Review what could break integration|Check API fields, readiness, settings, model version, tests, and permissions.|Write one actionable observation, not just “looks good”.|d3b
+Use three different checks|Ruff checks issues and formatting. mypy checks type compatibility.|pytest executes behavior and catches regressions in the contract.|d3b
+Recognize what green cannot prove|CI is evidence against known failure modes, not a guarantee of model quality.|Explain one missing real-world concern before production.|d3b
+CI verifies; CD delivers to staging|Commit and PR events run verification. A version tag can trigger publication.|A fresh staging job runs the published image, not the local build cache.|d3a
+Read the workflow as a sequence|A trigger starts jobs. Jobs contain steps and declare permissions.|Find the verify, publish, and staging jobs in the workshop workflow.|d3a
+Require evidence before merge|Review the Actions run for the PR commit; red means don't merge.|An automatic block requires supported and enabled branch protection.|d3b
+An image tag is not an exact identity|v1.0.0 labels an intended release. A digest identifies actual image bytes.|Record the release commit and digest in your evidence.|d3c
+Give writing rights only where needed|Verification reads code. Publishing may write packages; staging reads them.|Use the Actions token inside Actions, not a personal secret in Colab.|d3c
+Think: would you accept this?|Unit tests and review pass. The published image fails readiness in staging.|Do you call the release successful?|d3c
+Answer: no, fix the release|A green test run cannot substitute for an HTTP check of the published image.|Read the staging logs, correct the cause, and verify a new release.|d3c
+Watch a real regression fail|Change ≥ to > at the threshold. Exactly 0.5 now has the wrong label.|Capture the red run, restore the correct rule, and run CI again.|d3a
+Check the image by digest|Pull the published SHA-256 digest in a fresh job and start it.|Check readiness, prediction labels, 422, and the model version via HTTP.|d3c
+What can a reviewer reproduce?|Open the PR, compare equal-source evidence, and download the project artifact.|Request read access ahead of time if the repository or package is private.|d3b
+Lab D3.A: prove the gate works|Copy the compile step from D3.A into your workflow. Set STAGE = 3 and try the threshold regression.|Keep the red run link; repair the line without changing the test.|d3a
+Lab D3.B: review and record|Run Ruff, mypy, and pytest. Log peer review and red/green links.|Commit the notebook, wait for green, and merge only after review.|d3b
+Lab D3.C: publish a checked release|Tag the verified default-branch commit. Inspect package publication and the fresh staging run.|Record the source commit, exact digest, and HTTP PASS.|d3c
+Submit one complete project|Provide the notebook repository, PR, red and green runs, release, digest, and artifact.|Check that your reviewer can open each link before submitting.|d3c
+Explain one engineering choice|Pick the design choice that made your service safer to change or easier to run.|Point to evidence. State what still needs work before real production.|d3c

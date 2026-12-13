@@ -1,0 +1,19 @@
+{
+  "version": "synthetic-lr-v1",
+  "features": [
+    "hours_open",
+    "followups",
+    "service_interrupted"
+  ],
+  "intercept": -5.65807103,
+  "weights": [
+    0.08068865,
+    0.69789883,
+    4.35992038
+  ],
+  "provenance": {
+    "seed": 204,
+    "rows": 400,
+    "kind": "synthetic teaching data"
+  }
+}
