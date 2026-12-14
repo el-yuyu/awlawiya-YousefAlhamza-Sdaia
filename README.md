@@ -69,7 +69,14 @@ A bad request, for example `"followups": 0.5` or an extra field, gets status 422
 - I added the step `Compile Python source` to `.github/workflows/workshop.yml` on my own branch `workshop/yousef`, right before `Install and test`.
 - I opened pull request #1 into `main`.
 - On purpose I changed the rule from `>= 0.5` to `> 0.5`. The threshold test `test_threshold_boundary` failed in Actions (red run below). I did not change the test. Then I put `>= 0.5` back.
-- The review is recorded in `REVIEW.md` (inside the notebook). I only write `Reviewer decision: accept` after a real review comment was answered.
+- A classmate (Khalid-iq) reviewed the pull request and asked me to add a "Limits" section to this README. I added it (see below), replied in the PR, and recorded the review in `REVIEW.md` (inside the notebook).
+
+## Limits (what the tests do not prove)
+
+- The model is trained on fake (synthetic) data, so the score does not show real-world accuracy.
+- The tests only check how the API behaves: the inputs, the 422 and 503 answers, and the 0.5 rule. They do not prove that the priority is right or fair for real tickets.
+- The tests do not cover security (there is no login or rate limit), many users at the same time, or monitoring.
+- The staging run is temporary and only lives inside GitHub Actions. It is not a production service.
 
 ## How to run the tests again
 
@@ -88,8 +95,8 @@ docker compose down -v
 - Day 1, green run (commit 08fd6ff, 8 tests passed): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49149864780
 - Day 2, green run with Docker Compose (commit 8710a4f; normal, high and 422 pass; port 127.0.0.1:8081; image title): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49247522196
 - Day 3, intended red run (commit b45ce2f; `test_threshold_boundary` failed): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49365895693
-- Day 3, run after restoring `>= 0.5` (commit e8482d9; tests pass, the review gate waits for the review): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49366194888
-- Pull request: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/pull/1
+- Day 3, run after restoring `>= 0.5` (commit e8482d9; tests pass, the review gate was still waiting for the review): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49366194888
+- Pull request with the review comment: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/pull/1
 - Architecture: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/blob/workshop/yousef/ARCHITECTURE.md
 
 ## Training-program attribution
