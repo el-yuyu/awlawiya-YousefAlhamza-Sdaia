@@ -96,6 +96,7 @@ docker compose down -v
 - Day 2, green run with Docker Compose (commit 8710a4f; normal, high and 422 pass; port 127.0.0.1:8081; image title): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49247522196
 - Day 3, intended red run (commit b45ce2f; `test_threshold_boundary` failed): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49365895693
 - Day 3, run after restoring `>= 0.5` (commit e8482d9; tests pass, the review gate was still waiting for the review): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49366194888
+- Day 3, green run after the review was accepted (commit af1542c; Ruff, mypy, pytest and Docker Compose pass; artifact awlawiya-stage-3 saved): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49373219499
 - Pull request with the review comment: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/pull/1
 - Architecture: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/blob/workshop/yousef/ARCHITECTURE.md
 
