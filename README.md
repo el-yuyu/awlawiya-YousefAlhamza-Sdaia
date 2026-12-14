@@ -34,6 +34,8 @@ Result (status 200):
 {"priority": "normal", "score": 0.004084, "model_version": "synthetic-lr-v1"}
 ```
 
+A bad request, for example `"followups": 0.5` or an extra field, gets status 422.
+
 ## The routes
 
 - `POST /v1/predict` gives the priority for a ticket.
@@ -41,38 +43,55 @@ Result (status 200):
 - `GET /ready` checks that the model is loaded. It is 200 if yes and 503 if no.
 - `GET /openapi.json` describes the API.
 
+## How the project is built
+
+- All the project code lives in one notebook: `notebooks/Awlawiya.ipynb` (a Colab notebook). GitHub Actions rebuilds the project from it and checks it.
+- How a request moves, the two ports, and the build and release path are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## What I did in Day 1
 
-### D1.A - The contract
+**D1.A - The contract.** I looked at `TicketRequest` in `app/main.py`. It has 3 rules, one for each input. `followups` has to be a whole number, so a string like `"0"` and a number like `0.5` are both rejected with 422. `hours_open` can have decimals because hours can be part of an hour.
 
-I looked at `TicketRequest` in `app/main.py`. It has 3 rules, one for each input. `followups` has to be a whole number, so a string like `"0"` and a number like `0.5` are both rejected with 422. `hours_open` can have decimals because hours can be part of an hour.
+**D1.B - How a request moves.** A request goes through 3 files: `app/main.py` checks the data, `app/domain.py` decides normal or high using the 0.5 rule, and `app/model_adapter.py` calculates the score from the model file. `app/settings.py` picks the model file. To use a different model I only change `MODEL_PATH`. If the model file is missing, the app does not crash: `/health` still says 200, `/ready` says 503, and a valid prediction request also gives 503, so the API never makes up a priority.
 
-### D1.B - How a request moves
+**D1.C - Tests.** There were 7 tests at the start. I added one more bad ticket to `tests/test_api.py`: `followups = 0.5`. The API must reject it with 422 because a follow-up count has to be a whole number. Now there are 8 tests and all of them pass.
 
-A request goes through 3 files:
+## What I did in Day 2
 
-1. `app/main.py` checks the data.
-2. `app/domain.py` decides normal or high using the 0.5 rule.
-3. `app/model_adapter.py` calculates the score from the model file.
+**D2.A - The Dockerfile.** The image runs as a normal user (`USER 10001:10001`), not as root. I added the image title `Awlawiya ticket priority API` with the label `org.opencontainers.image.title`.
 
-`app/settings.py` picks the model file. To use a different model I only change `MODEL_PATH`.
+**D2.B - Ports and the test service.** In `compose.yaml` the outside port is `127.0.0.1:8081` and the container port stays 8000. I also set `API_PORT=8081` in `.env.example` (that file is only documentation). The test service calls the inside address `http://api:8000` and only starts after `/ready` says 200.
 
-If the model file is missing, the app does not crash. `/health` still says 200 because the app is on. `/ready` says 503 because the model is not loaded. A valid prediction request also gives 503, so the API never makes up a priority.
+**D2.C - Behavior tests and Docker.** I ran the behavior tests: a normal ticket gives normal, a busy ticket gives high, the same input gives the same answer, and a missing or broken model gives 503 on `/ready`. In Colab 13 tests pass. The real Docker check ran in GitHub Actions (see the Day 2 link below).
 
-### D1.C - Tests
+## What I did in Day 3 (so far)
 
-There were 7 tests at the start. I added one more bad ticket to `tests/test_api.py`: `followups` = 0.5. The API must reject it with 422 because a follow-up count has to be a whole number. Now there are 8 tests and all of them pass.
+- I added the step `Compile Python source` to `.github/workflows/workshop.yml` on my own branch `workshop/yousef`, right before `Install and test`.
+- I opened pull request #1 into `main`.
+- On purpose I changed the rule from `>= 0.5` to `> 0.5`. The threshold test `test_threshold_boundary` failed in Actions (red run below). I did not change the test. Then I put `>= 0.5` back.
+- The review is recorded in `REVIEW.md` (inside the notebook). I only write `Reviewer decision: accept` after a real review comment was answered.
 
-The demo in D1.C shows 3 results:
+## How to run the tests again
 
-- 200 for a good ticket (normal)
-- 422 for a bad ticket
-- 503 when the model is missing
+- In Colab: open the notebook, run the setup cell, run the cells in order, and run the test cells. D1.C should say 8 passed and D2.C should say 13 passed.
+- In GitHub: push the notebook to a branch (File > Save a copy in GitHub, path `notebooks/Awlawiya.ipynb`) or open the Actions tab and press Re-run all jobs.
+- With Docker on my computer: download the artifact `awlawiya-stage-3` of a green run, unzip it and run:
 
-## How to run the tests
-
-Open the notebook, go to D1.C and run the test cell. It should say `8 passed`.
+```
+docker compose up --build --wait api
+docker compose run --rm --no-deps smoke
+docker compose down -v
+```
 
 ## Evidence
 
-- Green Actions run for Day 1 (commit 08fd6ff, 8 tests passed): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49149864780
+- Day 1, green run (commit 08fd6ff, 8 tests passed): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49149864780
+- Day 2, green run with Docker Compose (commit 8710a4f; normal, high and 422 pass; port 127.0.0.1:8081; image title): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49247522196
+- Day 3, intended red run (commit b45ce2f; `test_threshold_boundary` failed): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49365895693
+- Day 3, run after restoring `>= 0.5` (commit e8482d9; tests pass, the review gate waits for the review): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49366194888
+- Pull request: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/pull/1
+- Architecture: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/blob/workshop/yousef/ARCHITECTURE.md
+
+## Training-program attribution
+
+This project was completed for the Software Engineering Practices for AI Systems workshop (project Awlawiya), delivered by SDAIA Academy as a three-day program. Session: December 2026. Training-program reference: [SDAIA Academy on GitHub](https://github.com/SDAIAAcademy).
