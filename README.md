@@ -64,12 +64,13 @@ A bad request, for example `"followups": 0.5` or an extra field, gets status 422
 
 **D2.C - Behavior tests and Docker.** I ran the behavior tests: a normal ticket gives normal, a busy ticket gives high, the same input gives the same answer, and a missing or broken model gives 503 on `/ready`. In Colab 13 tests pass. The real Docker check ran in GitHub Actions (see the Day 2 link below).
 
-## What I did in Day 3 (so far)
+## What I did in Day 3
 
 - I added the step `Compile Python source` to `.github/workflows/workshop.yml` on my own branch `workshop/yousef`, right before `Install and test`.
 - I opened pull request #1 into `main`.
 - On purpose I changed the rule from `>= 0.5` to `> 0.5`. The threshold test `test_threshold_boundary` failed in Actions (red run below). I did not change the test. Then I put `>= 0.5` back.
-- A classmate (Khalid-iq) reviewed the pull request and asked me to add a "Limits" section to this README. I added it (see below), replied in the PR, and recorded the review in `REVIEW.md` (inside the notebook).
+- A classmate (Khalid-iq) reviewed the pull request and asked me to add a "Limits" section to this README. I added it (see below), replied in the PR, and recorded the review in `REVIEW.md` (inside the notebook). After that the checks were green and I merged the pull request.
+- I created the release `v1.0.0` on the merged commit on `main` (9efc79f). The tag run published the image to GitHub Container Registry, then pulled the same image by its digest and ran the HTTP check in temporary staging. It passed.
 
 ## Limits (what the tests do not prove)
 
@@ -98,7 +99,12 @@ docker compose down -v
 - Day 3, run after restoring `>= 0.5` (commit e8482d9; tests pass, the review gate was still waiting for the review): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49366194888
 - Day 3, green run after the review was accepted (commit af1542c; Ruff, mypy, pytest and Docker Compose pass; artifact awlawiya-stage-3 saved): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49373219499
 - Pull request with the review comment: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/pull/1
-- Architecture: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/blob/workshop/yousef/ARCHITECTURE.md
+- Merge commit on main (9efc79f), green run: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49373951674
+- Release v1.0.0: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/releases/tag/v1.0.0
+- Tag run with Publish the checked image and Run published image in temporary staging (both passed; artifact awlawiya-stage-3): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49374322708
+- Published image (GHCR): `ghcr.io/el-yuyu/awlawiya-yousefalhamza-sdaia@sha256:70026797fe6db8014de2036320758077a791fd6f353da9cbbed978be4310b575`
+- Staging job (HTTP check passed for the same digest): https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/actions/runs/49374322708/job/151956256692
+- Architecture: https://github.com/el-yuyu/awlawiya-YousefAlhamza-Sdaia/blob/main/ARCHITECTURE.md
 
 ## Training-program attribution
 
