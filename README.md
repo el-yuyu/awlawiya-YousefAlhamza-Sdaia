@@ -48,6 +48,65 @@ A bad request, for example `"followups": 0.5` or an extra field, gets status 422
 - All the project code lives in one notebook: `notebooks/Awlawiya.ipynb` (a Colab notebook). GitHub Actions rebuilds the project from it and checks it.
 - How a request moves, the two ports, and the build and release path are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Repository structure
+
+This is what is inside the repository. The files marked workshop template came with the template and I did not write them. My work is the notebook, this README and ARCHITECTURE.md.
+
+```
+awlawiya-YousefAlhamza-Sdaia/
+├── notebooks/
+│   └── Awlawiya.ipynb        # my project: all the code and notes are here
+├── .github/
+│   └── workflows/
+│       └── workshop.yml      # GitHub Actions: tests, Docker Compose, release
+├── README.md                 # this file
+├── ARCHITECTURE.md           # request flow, ports, build and release path
+├── .gitignore                # ignore list
+├── docs/                     # workshop template: slides and pages
+├── reference/                # workshop template: reference copy of the project
+├── sync/                     # workshop template: Code.gs
+├── templates/                # workshop template: README and architecture templates
+├── tools/                    # workshop template: scripts that build and check the course files
+├── COURSE_PLAN.md            # workshop template
+├── GLOSSARY.md               # workshop template
+├── INSTRUCTOR.md             # workshop template
+├── RUBRIC.md                 # workshop template
+├── RUN_RESULTS.md            # workshop template
+├── STUDENT_GUIDE.md          # workshop template
+├── SUBMISSION.md             # workshop template
+├── SYNC.md                   # workshop template
+├── TROUBLESHOOTING.md        # workshop template
+└── VIDEOS.md                 # workshop template
+```
+
+The project files (the app, the model, the tests, Docker and so on) are not saved one by one in the repo. They are cells inside the notebook. Every time GitHub Actions runs, it writes them out and checks them. This is what gets written (in Colab the folder is `awlawiya-project/`, in Actions it is `build/`, and the run saves it in the artifact `awlawiya-stage-3`):
+
+```
+awlawiya-project/
+├── app/
+│   ├── __init__.py
+│   ├── main.py             # routes and input checks (TicketRequest)
+│   ├── domain.py           # the 0.5 rule
+│   ├── model_adapter.py    # loads the model and calculates the score
+│   └── settings.py         # the MODEL_PATH setting
+├── model/
+│   └── priority.json       # the model file (trained on synthetic data)
+├── tests/
+│   ├── test_core.py        # the 0.5 boundary test
+│   ├── test_api.py         # a valid request and the 422 cases
+│   └── test_behavior.py    # model behavior and the 503 cases
+├── scripts/
+│   └── smoke.py            # HTTP check that Docker Compose runs
+├── Dockerfile              # the image (non-root user, image title)
+├── compose.yaml            # port 127.0.0.1:8081 outside, 8000 inside
+├── .env.example            # API_PORT and MODEL_PATH (documentation)
+├── .dockerignore
+├── pyproject.toml          # Ruff and mypy settings
+├── requirements.txt
+├── requirements-dev.txt    # tools for the tests and checks
+└── REVIEW.md               # the review record
+```
+
 ## What I did in Day 1
 
 **D1.A - The contract.** I looked at `TicketRequest` in `app/main.py`. It has 3 rules, one for each input. `followups` has to be a whole number, so a string like `"0"` and a number like `0.5` are both rejected with 422. `hours_open` can have decimals because hours can be part of an hour.
